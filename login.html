@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Login • Job Tracker</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container auth-shell">
+      <div class="topbar">
+        <div class="pill" id="langPill">EN</div>
+        <div class="pill">
+          <button class="btn" id="themeBtn" type="button">🌗</button>
+          <button class="btn" id="langBtn" type="button">EN / FR</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="brand">
+          <h1 id="title">Welcome back</h1>
+          <p id="subtitle">Login to manage your job applications.</p>
+        </div>
+
+        <form id="loginForm" style="margin-top:14px;">
+          <div class="row">
+            <div class="field" style="grid-column: span 12;">
+              <label>Email</label>
+              <input name="email" placeholder="you@email.com" required type="email" />
+            </div>
+
+            <div class="field" style="grid-column: span 12;">
+              <label id="passLabel">Password</label>
+              <input name="password" placeholder="••••••••" required type="password" minlength="6" />
+            </div>
+
+            <div style="grid-column: span 12; display:flex; gap:10px; align-items:center; justify-content:space-between;">
+              <button class="btn btn-primary" id="loginBtn" type="submit">Login</button>
+              <span class="small"><span id="noAccount">No account?</span> <a href="register.html" id="goRegister">Register</a></span>
+            </div>
+          </div>
+        </form>
+
+        <p id="msg" class="msg"></p>
+      </div>
+
+      <footer>© XXXXX</footer>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+      const form = document.getElementById("loginForm");
+      const msg = document.getElementById("msg");
+
+      document.getElementById("title").textContent = t("loginTitle");
+      document.getElementById("subtitle").textContent = t("loginSubtitle");
+      document.getElementById("loginBtn").textContent = t("loginBtn");
+      document.getElementById("noAccount").textContent = t("noAccount");
+      document.getElementById("goRegister").textContent = t("goRegister");
+      document.getElementById("passLabel").textContent =
+        (localStorage.getItem("lang") || "en") === "fr" ? "Mot de passe" : "Password";
+
+      document.getElementById("langPill").textContent = (localStorage.getItem("lang") || "en").toUpperCase();
+
+      document.getElementById("themeBtn").addEventListener("click", toggleTheme);
+      document.getElementById("langBtn").addEventListener("click", toggleLang);
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        msg.textContent = t("loggingIn");
+
+        try {
+          await api("/api/auth/login", {
+            method: "POST",
+            body: JSON.stringify({
+              email: form.email.value.trim(),
+              password: form.password.value,
+            }),
+          });
+          window.location.href = "dashboard.html";
+        } catch (err) {
+          msg.textContent = err.message;
+        }
+      });
+    </script>
+  </body>
+</html>

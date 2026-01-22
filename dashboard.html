@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dashboard • Job Tracker</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="topbar">
+        <div class="brand">
+          <h1 id="appTitle">Job Tracker</h1>
+          <p id="welcome">Loading…</p>
+        </div>
+
+        <div class="pill">
+          <span id="secureSession">Secure Session</span>
+          <button id="themeBtn" class="btn" type="button">🌗</button>
+          <button id="langBtn" class="btn" type="button">EN / FR</button>
+          <button id="logoutBtn" class="btn" type="button">Logout</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="addTitle">Add Application</h2>
+
+        <form id="addForm">
+          <div class="row">
+            <div class="field" style="grid-column: span 3;">
+              <label id="companyLabel">Company</label>
+              <input name="company" placeholder="" required />
+            </div>
+
+            <div class="field" style="grid-column: span 3;">
+              <label id="roleLabel">Role</label>
+              <input name="role" placeholder="" required />
+            </div>
+
+            <div class="field" style="grid-column: span 2;">
+              <label id="statusLabel">Status</label>
+              <select name="status">
+                <option>Applied</option>
+                <option>Interview</option>
+                <option>Rejected</option>
+                <option>Offer</option>
+              </select>
+            </div>
+
+            <div class="field" style="grid-column: span 2;">
+              <label id="dateLabel">Date</label>
+              <input name="applied_at" type="date" />
+            </div>
+
+            <div class="field" style="grid-column: span 2;">
+              <label id="linkLabel">Link</label>
+              <input name="link" placeholder="" />
+            </div>
+
+            <div class="field" style="grid-column: span 10;">
+              <label id="notesLabel">Notes</label>
+              <input name="notes" placeholder="" />
+            </div>
+
+            <div style="grid-column: span 2; display:flex; align-items:end; justify-content:flex-end;">
+              <button class="btn btn-primary" id="addBtn" type="submit">Add</button>
+            </div>
+          </div>
+        </form>
+
+        <p id="msg" class="msg"></p>
+      </div>
+
+      <div class="card">
+        <div class="topbar" style="margin-bottom:0;">
+          <h2 id="myTitle" style="margin:0;">My Applications</h2>
+          <span class="pill" id="countPill">0 items</span>
+        </div>
+
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th id="thCompany">Company</th>
+                <th id="thRole">Role</th>
+                <th id="thStatus">Status</th>
+                <th id="thDate">Date</th>
+                <th id="thLink">Link</th>
+                <th id="thNotes">Notes</th>
+                <th id="thActions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr><td colspan="7" class="small" id="loadingRow">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <footer>© XXXXX</footer>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+      const welcome = document.getElementById("welcome");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const themeBtn = document.getElementById("themeBtn");
+      const langBtn = document.getElementById("langBtn");
+
+      const rows = document.getElementById("rows");
+      const msg = document.getElementById("msg");
+      const addForm = document.getElementById("addForm");
+      const countPill = document.getElementById("countPill");
+
+      document.getElementById("appTitle").textContent = t("appTitle");
+      document.getElementById("secureSession").textContent = t("secureSession");
+      document.getElementById("logoutBtn").textContent = t("logout");
+      document.getElementById("addTitle").textContent = t("addApplication");
+      document.getElementById("myTitle").textContent = t("myApplications");
+      document.getElementById("companyLabel").textContent = t("company");
+      document.getElementById("roleLabel").textContent = t("role");
+      document.getElementById("statusLabel").textContent = t("status");
+      document.getElementById("dateLabel").textContent = t("date");
+      document.getElementById("linkLabel").textContent = t("link");
+      document.getElementById("notesLabel").textContent = t("notes");
+      document.getElementById("addBtn").textContent = t("add");
+      document.getElementById("thCompany").textContent = t("company");
+      document.getElementById("thRole").textContent = t("role");
+      document.getElementById("thStatus").textContent = t("status");
+      document.getElementById("thDate").textContent = t("date");
+      document.getElementById("thLink").textContent = t("link");
+      document.getElementById("thNotes").textContent = t("notes");
+      document.getElementById("thActions").textContent = "Actions";
+      document.getElementById("loadingRow").textContent = t("loading");
+
+      themeBtn.addEventListener("click", toggleTheme);
+      langBtn.addEventListener("click", toggleLang);
+
+      function render(apps) {
+        countPill.textContent = `${apps.length} item${apps.length === 1 ? "" : "s"}`;
+
+        if (!apps.length) {
+          rows.innerHTML = `<tr><td colspan="7" class="small">${t("noApps")}</td></tr>`;
+          return;
+        }
+
+        rows.innerHTML = apps
+          .map((a) => {
+            let linkHtml = `<span class="small">${t("none")}</span>`;
+            if (a.link) {
+              const safe = esc(a.link);
+              linkHtml = isClickableUrl(a.link)
+                ? `<a href="${safe}" target="_blank" rel="noreferrer">${t("open")}</a>`
+                : `<span class="small">${safe}</span>`;
+            }
+
+            return `
+              <tr data-id="${esc(a.id)}">
+                <td>${esc(a.company)}</td>
+                <td>${esc(a.role)}</td>
+                <td>
+                  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <span class="${badgeClass(a.status)}">${esc(a.status)}</span>
+                    <select class="status">
+                      ${["Applied","Interview","Rejected","Offer"].map(s => `<option ${a.status===s ? "selected":""}>${s}</option>`).join("")}
+                    </select>
+                  </div>
+                </td>
+                <td>${esc(a.applied_at || "")}</td>
+                <td>${linkHtml}</td>
+                <td>${esc(a.notes || "")}</td>
+                <td>
+                  <div class="actions">
+                    <button class="btn save" type="button">${t("save")}</button>
+                    <button class="btn btn-danger del" type="button">${t("delete")}</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      async function load() {
+        const data = await api("/api/apps");
+        render(data.applications);
+      }
+
+      logoutBtn.addEventListener("click", async () => {
+        try {
+          await api("/api/auth/logout", { method: "POST" });
+        } finally {
+          window.location.href = "login.html";
+        }
+      });
+
+      addForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        msg.textContent = t("adding");
+
+        const body = {
+          company: addForm.company.value.trim(),
+          role: addForm.role.value.trim(),
+          status: addForm.status.value,
+          applied_at: addForm.applied_at.value,
+          link: addForm.link.value.trim(),
+          notes: addForm.notes.value.trim(),
+        };
+
+        try {
+          await api("/api/apps", { method: "POST", body: JSON.stringify(body) });
+          addForm.reset();
+          msg.textContent = t("added");
+          await load();
+        } catch (err) {
+          msg.textContent = err.message;
+        }
+      });
+
+      rows.addEventListener("click", async (e) => {
+        const tr = e.target.closest("tr[data-id]");
+        if (!tr) return;
+        const id = tr.getAttribute("data-id");
+
+        if (e.target.classList.contains("del")) {
+          if (!confirm(t("confirmDelete"))) return;
+          await api(`/api/apps/${id}`, { method: "DELETE" });
+          msg.textContent = t("deleted");
+          await load();
+          return;
+        }
+
+        if (e.target.classList.contains("save")) {
+          const status = tr.querySelector("select.status").value;
+          await api(`/api/apps/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+          msg.textContent = t("saved");
+          await load();
+          return;
+        }
+      });
+
+      (async () => {
+        const ok = await requireLoggedInOrRedirect();
+        if (!ok) return;
+
+        const me = await api("/api/auth/me");
+        welcome.textContent = `${t("welcome")}, ${me.user.name} (${me.user.email})`;
+
+        await load();
+      })();
+    </script>
+  </body>
+</html>
